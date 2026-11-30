@@ -25,6 +25,16 @@ class T(unittest.TestCase):
             self.assertEqual(main([str(r), str(t)]), 0)
             self.assertEqual(main([str(r), str(Path(d, "nope"))]), 2)
 
+    def test_cli_utf8_bom(self):
+        # Editors such as Windows Notepad may save files with a UTF-8 BOM;
+        # it must not become part of the first key.
+        with tempfile.TemporaryDirectory() as d:
+            r, t = Path(d, "r"), Path(d, "t")
+            r.write_bytes(b"A=1\nB=2\n")
+            t.write_bytes(b"\xef\xbb\xbfA=1\nB=2\n")
+            self.assertEqual(main([str(r), str(t)]), 0)
+            self.assertEqual(main([str(t), str(r)]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

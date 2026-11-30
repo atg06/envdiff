@@ -11,8 +11,9 @@ def main(argv=None) -> int:
     p.add_argument("target")
     args = p.parse_args(argv)
     try:
-        ref = parse_env(Path(args.reference).read_text(encoding="utf-8"))
-        tgt = parse_env(Path(args.target).read_text(encoding="utf-8"))
+        # utf-8-sig strips a leading BOM so it does not end up in the first key.
+        ref = parse_env(Path(args.reference).read_text(encoding="utf-8-sig"))
+        tgt = parse_env(Path(args.target).read_text(encoding="utf-8-sig"))
     except OSError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

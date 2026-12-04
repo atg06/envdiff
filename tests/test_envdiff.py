@@ -11,6 +11,23 @@ class T(unittest.TestCase):
         d = parse_env('# c\nA=1\nexport B="two"\n\nC=\nbad line\n')
         self.assertEqual(d, {"A": "1", "B": "two", "C": ""})
 
+    def test_parse_multiline_quoted_value(self):
+        d = parse_env('K="-----BEGIN KEY-----\nMIIEvQ==\n-----END KEY-----"\nB=1\n')
+        self.assertEqual(set(d), {"K", "B"})
+        self.assertEqual(d["K"], "-----BEGIN KEY-----\nMIIEvQ==\n-----END KEY-----")
+        # Closing quote followed by a comment stays a single-line value.
+        self.assertEqual(set(parse_env('A="x" # note\nB=1\n')), {"A", "B"})
+        # An unterminated quote does not swallow the rest of the file.
+        self.assertEqual(set(parse_env('A="x\nB=1\n')), {"A", "B"})
+
+    def test_cli_non_utf8(self):
+        # A Latin-1 encoded value must not crash the comparison.
+        with tempfile.TemporaryDirectory() as d:
+            r, t = Path(d, "r"), Path(d, "t")
+            r.write_bytes(b"A=caf\xe9\nB=2\n")
+            t.write_bytes(b"A=caf\xe9\n")
+            self.assertEqual(main([str(r), str(t)]), 1)
+
     def test_compare(self):
         m, e, em = compare({"A": "x", "B": "y"}, {"A": "", "C": "z"})
         self.assertEqual((m, e, em), (["B"], ["C"], ["A"]))

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import re
+
+_INLINE_COMMENT = re.compile(r"(?:^|\s+)#.*$")
+
 
 def parse_env(text: str) -> dict:
     """Parse KEY=VALUE lines. Ignores comments, blank lines and 'export '."""
@@ -27,8 +31,13 @@ def parse_env(text: str) -> dict:
                     value = "\n".join([value] + lines[i:j + 1]).strip()
                     i = j + 1
                     break
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
+        if q in ("\"", "'") and q in value[1:]:
+            # Quoted: keep what is inside the quotes, drop a trailing comment.
+            value = value[1:value.index(q, 1)]
+        else:
+            # Unquoted: '#' at the start or after whitespace starts a comment,
+            # so 'KEY= # todo' is empty, as in python-dotenv and docker compose.
+            value = _INLINE_COMMENT.sub("", value)
         out[key.strip()] = value
     return out
 

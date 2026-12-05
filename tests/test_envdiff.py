@@ -20,6 +20,27 @@ class T(unittest.TestCase):
         # An unterminated quote does not swallow the rest of the file.
         self.assertEqual(set(parse_env('A="x\nB=1\n')), {"A", "B"})
 
+    def test_parse_inline_comments(self):
+        d = parse_env('A= # todo\nB=#x\nC=abc # note\nD=a#b\nE="" # note\nF="x # y" # z\n')
+        self.assertEqual(d, {"A": "", "B": "", "C": "abc", "D": "a#b", "E": "", "F": "x # y"})
+        _, _, empty = compare({"A": "1", "E": "1"}, d)
+        self.assertEqual(empty, ["A", "E"])
+
+    def test_cli_json(self):
+        import contextlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            r, t = Path(d, "r"), Path(d, "t")
+            r.write_text("A=1\nB=2\nC=3\n")
+            t.write_text("A=\nC=3\nD=secret\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(main(["--json", str(r), str(t)]), 1)
+            data = json.loads(out.getvalue())
+            self.assertEqual(data, {"missing": ["B"], "empty": ["A"], "extra": ["D"]})
+            self.assertNotIn("secret", out.getvalue())
+
     def test_cli_non_utf8(self):
         # A Latin-1 encoded value must not crash the comparison.
         with tempfile.TemporaryDirectory() as d:

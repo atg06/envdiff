@@ -1,7 +1,9 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .core import compare, parse_env
 
 
@@ -9,6 +11,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="envdiff", description="Compare a reference .env (e.g. .env.example) with a real one. Values are never printed.")
     p.add_argument("reference")
     p.add_argument("target")
+    p.add_argument("--json", action="store_true", help="print the result as JSON (key names only)")
+    p.add_argument("--version", action="version", version=f"envdiff {__version__}")
     args = p.parse_args(argv)
     try:
         # utf-8-sig strips a leading BOM so it does not end up in the first key.
@@ -20,6 +24,9 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     missing, extra, empty = compare(ref, tgt)
+    if args.json:
+        print(json.dumps({"missing": missing, "empty": empty, "extra": extra}, indent=2))
+        return 1 if missing else 0
     for k in missing:
         print(f"MISSING  {k}")
     for k in empty:

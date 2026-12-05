@@ -2,7 +2,7 @@
 
 Compare .env files and report missing or extra keys.
 
-Zero dependencies, Python 3.9+.
+Zero dependencies, Python 3.10+.
 
 ## Install
 
@@ -18,9 +18,18 @@ Or from a clone: `git clone https://github.com/atg06/envdiff && cd envdiff && pi
 
 ```
 envdiff .env.example .env
+envdiff --json .env.example .env   # {"missing": [...], "empty": [...], "extra": [...]}
 ```
 
-Prints `MISSING`, `EMPTY` and `EXTRA` keys. Values are never printed. Exit code 1 if keys are missing, 2 on file errors.
+Example output:
+
+```
+MISSING  DATABASE_URL
+EMPTY    API_KEY
+EXTRA    DEBUG
+```
+
+Prints `MISSING`, `EMPTY` and `EXTRA` keys. Values are never printed. A value that is only a comment (`API_KEY= # todo`) counts as empty. Exit code 1 if keys are missing, 2 on file errors.
 
 ## Development
 

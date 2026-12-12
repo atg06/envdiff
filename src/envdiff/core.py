@@ -15,8 +15,8 @@ def parse_env(text: str) -> dict:
         i += 1
         if not line or line.startswith("#"):
             continue
-        if line.startswith("export "):
-            line = line[7:].lstrip()
+        if line[:6] == "export" and line[6:7].isspace():
+            line = line[6:].lstrip()
         if "=" not in line:
             continue
         key, _, value = line.partition("=")

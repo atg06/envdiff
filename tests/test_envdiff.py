@@ -11,6 +11,10 @@ class T(unittest.TestCase):
         d = parse_env('# c\nA=1\nexport B="two"\n\nC=\nbad line\n')
         self.assertEqual(d, {"A": "1", "B": "two", "C": ""})
 
+    def test_parse_export_with_tab_or_extra_spaces(self):
+        d = parse_env('export\tA=1\nexport   B=2\nexportC=3\n')
+        self.assertEqual(d, {"A": "1", "B": "2", "exportC": "3"})
+
     def test_parse_multiline_quoted_value(self):
         d = parse_env('K="-----BEGIN KEY-----\nMIIEvQ==\n-----END KEY-----"\nB=1\n')
         self.assertEqual(set(d), {"K", "B"})
